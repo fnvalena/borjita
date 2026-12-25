@@ -20,12 +20,18 @@ Borjita es una enciclopedia interactiva que crece junto a un niño, de los 3 a l
 | Altura | 14 y 15 años | 1° y 2° medio |
 | Cumbre | 16 y 17 años | 3° y 4° medio |
 
-Cada etapa recorre doce materias: Lenguaje, Matemática, Biología, Física, Química, Historia y geografía, Arte, Música, Inglés, Tecnología, Pensar, y Cuerpo y emociones. Son **84 conceptos y 168 preguntas** en esta primera versión.
+Cada etapa recorre doce materias: Lenguaje, Matemática, Biología, Física, Química, Historia y geografía, Arte, Música, Inglés, Tecnología, Pensar, y Cuerpo y emociones. Son **84 conceptos para empezar y más de 1.200 temas** que se abren como lecciones completas, y desde cada lección salen más caminos.
 
 ## Qué trae
 
+- **Lecciones completas** sobre cualquier tema: explicación por partes, ejemplo, palabras clave, un juego de ordenar, preguntas y un jilguero al que se le puede preguntar.
+- **Preguntas libres**: escribe lo que quieras saber y se abre como lección.
+- **Línea de tiempo** con 53 hechos, desde el origen del ser humano hasta hoy.
+- **Jugar**, para quien todavía no lee: la voz pide «muéstrame el círculo», y si se equivoca le da una pista. También se dibujan el viento, la lluvia y el mar mientras suenan.
 - **Conceptos** con explicación breve, lectura en voz alta, dos preguntas y una misión sin pantalla.
-- **Talleres**: piano, pintura, péndulo, átomos y fracciones.
+- **Leer**: un camino en cinco pasos (escuchar, vocales, letras, palabras y frases), con voz, dibujos y trazado con el dedo.
+- **Primera etapa sin necesidad de leer**: la voz da las instrucciones y las respuestas son dibujos.
+- **Talleres**: piano, pintura, péndulo, átomos, fracciones y ondas.
 - **Una abejita** en el logo y **un jilguero animado** que acompaña, da ánimo y celebra los aciertos.
 - **Pestañas con dibujos, brillitos y colores suaves**, pensados para quien todavía no lee. Se pueden apagar con el modo tranquilo.
 - **Conversar**: preguntas sin respuesta correcta, para conocerlo mejor. Siempre puede elegir no contestar.
@@ -69,8 +75,15 @@ HTML, CSS y JavaScript, sin dependencias ni compilación, para que se pueda abri
 | --- | --- |
 | `index.html` | Estructura y estilos |
 | `app.js` | Navegación, preguntas, talleres, guardado y reportes |
+| `temas.js` | Mapa de temas por materia y etapa, y línea de tiempo |
+| `jugar.js` | Juegos con voz y sonidos |
+| `leer.js` | Contenidos para aprender a leer, voz y dibujos de la primera etapa |
 | `conceptos-1.js` | Conceptos de 3 a 9 años |
 | `conceptos-2.js` | Conceptos de 10 a 17 años |
+
+### Lecciones escritas con Claude
+
+Las lecciones de los temas y las respuestas del jilguero se escriben en el momento y solo funcionan al abrir Borjita **dentro de Claude**. Pueden tener errores, y la aplicación lo avisa. En este repositorio, sin Claude, funcionan los 84 conceptos, los talleres, Jugar y Leer.
 
 ### Agregar o corregir un concepto
 
@@ -90,6 +103,7 @@ La aplicación mezcla las alternativas, así que la correcta siempre se escribe 
 
 | Versión | Fecha | Cambios |
 | --- | --- | --- |
+| 2.0 | Diciembre de 2026 | Más de 1.200 temas con lecciones completas, preguntas libres, línea de tiempo, Jugar, Leer y primera etapa con voz |
 | 1.0 | Diciembre de 2026 | Primera versión: 84 conceptos, 5 talleres y reportes |
 
 ---
