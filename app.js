@@ -188,8 +188,31 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-paja
 let voz = null; window.claude?.use?.('tts').then(t => voz = t, () => {});
 let turno = 0;
 const pausita = ms => new Promise(r => setTimeout(r, ms));
-function navegador(t) { return new Promise(ok => { if (!('speechSynthesis' in window)) return pausita(700).then(ok); const u = new SpeechSynthesisUtterance(t); u.lang = 'es-CL'; u.rate = .85; u.onend = u.onerror = ok; speechSynthesis.speak(u); setTimeout(ok, 2500 + t.length * 130) }) }
-const decir = t => voz ? voz.speak(t, {rate: .9}).catch(e => ['not_granted', 'rate_limited', 'unavailable'].includes(e?.code) ? navegador(t) : null) : navegador(t);
+// Voces en español del equipo, de la más neutra a la menos
+const vocesEquipo = () => { let v = []; try { v = speechSynthesis.getVoices() || [] } catch {}
+ const pts = x => { const l = x.lang.replace('_', '-').toLowerCase(); return (({'es-mx': 60, 'es-419': 60, 'es-us': 58, 'es-co': 50, 'es-cl': 48, 'es-pe': 46, 'es-ar': 30, 'es-es': 20})[l] ?? 25) + (/natural|online|google|premium|enhanced|mejorada/i.test(x.name) ? 25 : 0) - (/eddy|flo\b|grandma|grandpa|abuel|rocko|sandy|shelley|reed/i.test(x.name) ? 60 : 0) };
+ return v.filter(x => /^es/i.test(x.lang)).sort((a, b) => pts(b) - pts(a)) };
+try { speechSynthesis.getVoices() } catch {}
+let vozElegida = LS.get('voz', {}); // {t: 'equipo' | 'claude', n: nombre, r: velocidad}
+const ritmo = () => vozElegida.r || .92;
+// Resuelve false si el equipo no llegó a hablar
+function navegador(t, nombre) { return new Promise(ok => { if (!('speechSynthesis' in window)) return pausita(voz ? 0 : 700).then(() => ok(false)); const L = vocesEquipo(), v = L.find(x => x.name === (nombre || vozElegida.n)) || L[0], u = new SpeechSynthesisUtterance(t); let partio = false; if (v) u.voice = v; u.lang = v?.lang || 'es-MX'; u.rate = ritmo(); u.pitch = 1; u.onstart = () => partio = true; u.onend = () => ok(true); u.onerror = e => ok(partio || /interrupted|canceled/.test(e?.error)); speechSynthesis.speak(u); const k = turno; if (voz) setTimeout(() => { if (!partio) { if (k === turno) speechSynthesis.cancel(); ok(k !== turno) } }, 1800); setTimeout(() => ok(true), 3500 + t.length * 140) }) }
+const deClaude = (t, n) => voz.speak(t, {rate: ritmo(), voice: n || 'airy'}).catch(e => ['not_granted', 'rate_limited', 'unavailable'].includes(e?.code) ? navegador(t) : null);
+async function decir(t) {
+ if (voz && (vozElegida.t === 'claude' || !vocesEquipo().length)) return deClaude(t, vozElegida.t === 'claude' ? vozElegida.n : '');
+ const k = turno; if (!await navegador(t) && voz && k === turno) return deClaude(t);
+}
+function abrirVoces() {
+ const D = $('voces'), L = vocesEquipo().slice(0, 10), pais = {mx: 'México', us: 'Estados Unidos', 419: 'Latinoamérica', cl: 'Chile', co: 'Colombia', ar: 'Argentina', pe: 'Perú', es: 'España'};
+ const ops = [...L.map(v => ['equipo', v.name, `${v.name.replace(/^Google.*/, 'Google').replace(/^Microsoft | Online| \(Natural\)| - .*$/g, '').trim()}, ${pais[v.lang.slice(3).toLowerCase()] || v.lang}`]), ...(voz ? ['airy', 'buttery', 'glassy', 'rounded'].map((n, i) => ['claude', n, `Voz de Claude ${i + 1}`]) : [])], act = vozElegida.n || (L[0]?.name ?? 'airy');
+ $('voces-l').innerHTML = ops.map((o, i) => `<button data-vz="${i}" aria-pressed="${o[1] === act}">${esc(o[2])}</button>`).join('') || '<p>Este equipo no tiene voces en español instaladas.</p>';
+ $$('[data-vr]', D).forEach(b => { b.setAttribute('aria-pressed', +b.dataset.vr === ritmo()); b.onclick = () => { vozElegida = {...vozElegida, r: +b.dataset.vr}; LS.set('voz', vozElegida); abrirVoces(); probar() } });
+ const probar = () => hablar('Hola, Borjita. Muéstrame el círculo. Es redondo, como una pelota.');
+ $$('[data-vz]', D).forEach(b => b.onclick = () => { const o = ops[b.dataset.vz]; vozElegida = {...vozElegida, t: o[0], n: o[1]}; LS.set('voz', vozElegida); $$('[data-vz]', D).forEach(z => z.setAttribute('aria-pressed', z === b)); probar() });
+ if (!D.open) D.showModal();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-voces]')) { callar(); abrirVoces() } });
+$('voces-x').onclick = () => { callar(); $('voces').close() };
 // Lee una lista de partes; mientras suena cada una, ilumina su dibujo.
 async function leerPartes(partes) { callar(); const k = turno; for (const [t, el] of partes) { if (k !== turno) return; el?.classList.add('habla'); await decir(t); el?.classList.remove('habla') } }
 const hablar = t => leerPartes([[t]]);
@@ -200,7 +223,7 @@ const foto = (o, e) => { const d = e || DIBUJOS[o] || '', n = [...new Intl.Segme
 let paso = 'oir', letra = 'a', nro = {oir: 0, pal: 0, fra: 0};
 function leer() {
  const P = LEER.pasos.find(x => x[0] === paso);
- $('leer').innerHTML = `<h2>Aprendo a leer</h2><div class="pasos">${LEER.pasos.map((x, i) => `<button data-paso="${x[0]}" style="--a:${TONOS[i][0]};--b:${TONOS[i][1]}" aria-pressed="${paso === x[0]}"><span aria-hidden="true">${x[2]}</span>${x[1]}</button>`).join('')}</div><div class="juego" id="juego"></div><p class="adulto"><b>Para el adulto. ${P[3]}.</b> ${P[4]}</p>`;
+ $('leer').innerHTML = `<h2>Aprendo a leer</h2><div class="pasos">${LEER.pasos.map((x, i) => `<button data-paso="${x[0]}" style="--a:${TONOS[i][0]};--b:${TONOS[i][1]}" aria-pressed="${paso === x[0]}"><span aria-hidden="true">${x[2]}</span>${x[1]}</button>`).join('')}</div><div class="juego" id="juego"></div><p class="adulto"><b>Para el adulto. ${P[3]}.</b> ${P[4]} <button data-voces style="margin-top:10px">Elegir la voz</button></p>`;
  $$('[data-paso]').forEach(b => b.onclick = () => { paso = b.dataset.paso; letra = paso === 'let' ? 'm' : 'a'; leer() });
  ({oir: jOir, voc: jLetra, let: jLetra, pal: jPalabra, fra: jFrase})[paso]();
 }
@@ -304,7 +327,7 @@ function jugar() {
  cerrarEscena(); const J = $('jugar');
  const volver = '<button class="oreja" data-jv="inicio">◀ Volver</button>';
  if (jv === 'inicio') {
-  J.innerHTML = `<h2>¡A jugar!</h2><div class="fotos cuatro">${[['nat', '🌬️', 'Dibujar sonidos'], ['ani', '🐮', 'Animales que suenan'], ['cos', '🚂', 'Cosas que suenan'], ['quien', '👂', '¿Quién suena?'], ...Object.entries(BUSCAR).map(([k, v]) => ['b-' + k, v[1], v[0]])].map((x, i) => `<button class="op" data-jv="${x[0]}" style="background:linear-gradient(135deg,${TONOS[i % 7].join(',')})"><span class="em">${x[1]}</span>${x[2]}</button>`).join('')}</div><p class="adulto"><b>Para el adulto.</b> La voz da cada instrucción y, si se equivoca, le da una pista. Jueguen juntos unos minutos y después busquen lo mismo en la casa: ¿dónde hay un círculo de verdad? Los sonidos están hechos por la aplicación e imitan a los reales; si pueden, vayan a escuchar los de verdad.</p>`;
+  J.innerHTML = `<h2>¡A jugar!</h2><div class="fotos cuatro">${[['nat', '🌬️', 'Dibujar sonidos'], ['ani', '🐮', 'Animales que suenan'], ['cos', '🚂', 'Cosas que suenan'], ['quien', '👂', '¿Quién suena?'], ...Object.entries(BUSCAR).map(([k, v]) => ['b-' + k, v[1], v[0]])].map((x, i) => `<button class="op" data-jv="${x[0]}" style="background:linear-gradient(135deg,${TONOS[i % 7].join(',')})"><span class="em">${x[1]}</span>${x[2]}</button>`).join('')}</div><p class="adulto"><b>Para el adulto.</b> La voz da cada instrucción y, si se equivoca, le da una pista. Jueguen juntos unos minutos y después busquen lo mismo en la casa: ¿dónde hay un círculo de verdad? Los sonidos están hechos por la aplicación e imitan a los reales; si pueden, vayan a escuchar los de verdad.<br><button data-voces style="margin-top:10px">Elegir la voz</button></p>`;
   hablar('¡Hola, Borjita! ¿A qué jugamos?');
  } else if (jv.startsWith('b-')) { jset = jv.slice(2); J.innerHTML = `<div class="fila">${volver}</div><div class="juego" id="jg"></div>`; buscar() }
  else if (jv === 'quien') { J.innerHTML = `<div class="fila">${volver}</div><div class="juego" id="jg"></div>`; quien() }
@@ -587,6 +610,7 @@ function verObs() {
 }
 function verAjustes() {
  $('fp').innerHTML = `<div class="bloque" style="margin-top:0"><h3>Límite diario de pantalla</h3><p>Al llegar al límite aparece una misión para hacer sin pantalla. La OMS aconseja como máximo una hora diaria entre los 2 y los 4 años, y menos es mejor. Las sugerencias por etapa son de esta aplicación.</p><div class="fila"><label for="a-m">Minutos al día</label><select id="a-m"><option value="">Sugerido para la etapa: ${ETAPAS[et][3]}</option>${[10, 15, 20, 30, 45, 60, 90].map(n => `<option value="${n}" ${M.cfg.min === n ? 'selected' : ''}>${n}</option>`).join('')}<option value="0" ${M.cfg.min === 0 ? 'selected' : ''}>Sin límite</option></select></div></div>
+ <div class="bloque"><h3>Voz</h3><p>Escucha las voces disponibles en este equipo y elige la que más te guste. Se recuerda en cada dispositivo.</p><button data-voces>Elegir la voz</button></div>
  <div class="bloque"><h3>Modo tranquilo</h3><p>Si los brillitos y movimientos lo distraen o lo cansan, puedes apagarlos.</p><button id="a-q" aria-pressed="${!!M.cfg.calma}">${M.cfg.calma ? 'Modo tranquilo activado' : 'Activar modo tranquilo'}</button></div>
  <div class="bloque"><h3>Preguntas libres</h3><p>Permiten investigar cualquier tema y conversar con el jilguero dentro de una lección. Las respuestas las escribe Claude con reglas para su edad, pero conviene acompañarlo. Cada lección nueva usa el plan de Claude de esta cuenta; las ya abiertas quedan guardadas.</p><button id="a-l" aria-pressed="${M.cfg.libre !== false}">${M.cfg.libre !== false ? 'Permitidas' : 'Bloqueadas'}</button></div>
  <div class="bloque"><h3>Respaldo</h3><p>Catorce años es mucho tiempo para confiar en un solo lugar. Descarga una copia cada cierto tiempo y guárdala bien: contiene información privada de Borjita.</p><div class="fila"><button class="p" id="a-b">Descargar respaldo</button><label for="a-r">Recuperar uno: <input type="file" id="a-r" accept=".json,application/json"></label></div><p id="a-e" role="status"></p></div>

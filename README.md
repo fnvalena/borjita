@@ -29,6 +29,7 @@ Cada etapa recorre doce materias: Lenguaje, Matemática, Biología, Física, Qu�
 - **Línea de tiempo** con 53 hechos, desde el origen del ser humano hasta hoy.
 - **Jugar**, para quien todavía no lee: la voz pide «muéstrame el círculo», y si se equivoca le da una pista. También se dibujan el viento, la lluvia y el mar mientras suenan.
 - **Conceptos** con explicación breve, lectura en voz alta, dos preguntas y una misión sin pantalla.
+- **Voz neutra a elección**: usa las voces en español de cada equipo, con prioridad a las latinoamericanas.
 - **Leer**: un camino en cinco pasos (escuchar, vocales, letras, palabras y frases), con voz, dibujos y trazado con el dedo.
 - **Primera etapa sin necesidad de leer**: la voz da las instrucciones y las respuestas son dibujos.
 - **Talleres**: piano, pintura, péndulo, átomos, fracciones y ondas.
